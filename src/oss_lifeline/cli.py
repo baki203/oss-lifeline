@@ -21,6 +21,15 @@ CHECKS = [
     ("CODEOWNERS", "A backup reviewer for important changes", "MED"),
     ("CHANGELOG.md", "A user-facing record of releases", "LOW"),
 ]
+CHECK_PATHS = {
+    "README.md": ("README.md", "README.rst", "README.txt", "README"),
+    "LICENSE": ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md"),
+    "CONTRIBUTING.md": ("CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md"),
+    "CODE_OF_CONDUCT.md": ("CODE_OF_CONDUCT.md", ".github/CODE_OF_CONDUCT.md", "docs/CODE_OF_CONDUCT.md"),
+    "SECURITY.md": ("SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"),
+    "CODEOWNERS": ("CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS"),
+    "CHANGELOG.md": ("CHANGELOG.md", "CHANGES.md", "HISTORY.md", "docs/CHANGELOG.md"),
+}
 
 
 def _git(root: Path, *args: str) -> str:
@@ -39,7 +48,11 @@ def scan(path: str | Path) -> dict[str, Any]:
         raise ValueError(f"Not a Git working tree: {root}")
 
     findings: list[dict[str, str]] = []
-    present = {name: (root / name).is_file() for name, _, _ in CHECKS}
+    check_paths = {
+        name: next((candidate for candidate in CHECK_PATHS[name] if (root / candidate).is_file()), None)
+        for name, _, _ in CHECKS
+    }
+    present = {name: check_paths[name] is not None for name, _, _ in CHECKS}
     score = 0
     for name, purpose, severity in CHECKS:
         if present[name]:
@@ -49,7 +62,10 @@ def scan(path: str | Path) -> dict[str, Any]:
                 "severity": severity,
                 "item": name,
                 "finding": f"Missing {name}",
-                "action": f"Add {name} to document {purpose.lower()}.",
+                "action": (
+                    f"Add {name} at one of {', '.join(CHECK_PATHS[name])} "
+                    f"to document {purpose.lower()}."
+                ),
             })
 
     workflows = root / ".github" / "workflows"
@@ -95,6 +111,7 @@ def scan(path: str | Path) -> dict[str, Any]:
         "score": score,
         "score_max": 9,
         "checks": present,
+        "check_paths": check_paths,
         "contributors_count": None if shallow else contributors,
         "history_shallow": shallow,
         "latest_commit_age_days": age_days,
@@ -108,7 +125,10 @@ def render_report(data: dict[str, Any]) -> str:
     lines = [f"# Continuity report: {data['project']}", "", f"Readiness checklist: **{data['score']}/{data['score_max']}**", "", "This is a documentation checklist, not a security or quality certification.", ""]
     if data["remote"]:
         lines += [f"Remote: `{data['remote']}`", ""]
-    lines += ["## Findings", ""]
+    lines += ["## Recognized documents", ""]
+    for name, path in data["check_paths"].items():
+        lines.append(f"- `{name}`: `{path}`" if path else f"- `{name}`: not found")
+    lines += ["", "## Findings", ""]
     if not data["findings"]:
         lines.append("No gaps were detected by this checklist. Review the handoff sheet anyway.")
     for item in sorted(data["findings"], key=lambda x: (x["severity"] != "HIGH", x["severity"] != "MED", x["item"])):

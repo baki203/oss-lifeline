@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Recognize core maintainer documents in common `.github/` and `docs/` locations and show the detected paths in reports.
+
 ## 0.3.0 — 2026-12-19
 
 - Add a recovery map to reports and handoff files: build manifests, workflow paths, likely release workflows, and secret-reference names.

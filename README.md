@@ -63,6 +63,8 @@ Use `fetch-depth: 0` with `actions/checkout` for the contributor count. Shallow 
 - A recovery map of build manifests, workflow paths, likely release workflows, and secret-reference names
 - Local Git history recency and number of distinct contributors, without printing identities
 
+For core documents, OSS Lifeline recognizes common locations such as `.github/` and `docs/` for contribution, security, conduct, and ownership files. The Markdown report shows the exact path it found; JSON includes the same locations in `check_paths`.
+
 It prioritizes missing operational documentation and proposes next steps. A score is a checklist aid, not a quality, security, or project-health certification. A repository with one maintainer is not automatically unhealthy; it is a signal to document recovery and invite a backup.
 
 ## Example
