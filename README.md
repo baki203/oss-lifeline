@@ -4,7 +4,7 @@
 
 **Could another maintainer keep your project alive if you disappeared tomorrow?**
 
-OSS Lifeline is a local-first check that scans a Git repository for the handoff basics that projects often leave undocumented: how to contribute, report security issues, release, find owners, and pick up automation. It produces a prioritized continuity report and a fill-in handoff sheet.
+OSS Lifeline is a local-first maintainer handoff map. Alongside continuity gaps, it points a successor to build manifests, GitHub workflows, likely release workflows, and repository secret names referenced by those workflows, then adds those clues to a fill-in handoff sheet.
 
 ## Why this exists
 
@@ -27,7 +27,7 @@ oss-lifeline . --output ./maintainer-handoff
 oss-lifeline . --json
 ```
 
-The scan is read-only. It does not contact GitHub, upload files, read file contents, inspect secrets, or send telemetry. It checks filenames and local Git metadata only. The report avoids contributor names, emails, and commit messages. Review generated files before sharing; repository paths and dates can still reveal information.
+The scan does not contact GitHub, upload files, or send telemetry. It checks filenames and local Git metadata, and reads workflow files line by line only to identify references such as `${{ secrets.PYPI_TOKEN }}`. It never outputs workflow contents or secret values, and omits contributor names, emails, and commit messages. Review generated files before sharing; repository paths, workflow filenames, secret-reference names, and dates can still reveal information.
 
 The default output is printed to the terminal. `--output` writes `CONTINUITY.md` and `HANDOFF.md` into a new directory and refuses to overwrite an existing one.
 
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # lets the contributor signal use complete Git history
-      - uses: baki203/oss-lifeline@v0.2.2
+      - uses: baki203/oss-lifeline@v0.3.0
         with:
           fail-on-high: 'false'
 ```
@@ -60,6 +60,7 @@ Use `fetch-depth: 0` with `actions/checkout` for the contributor count. Shallow 
 - Project basics: README, license, contribution and conduct guidance
 - Security reporting and ownership (`SECURITY.md`, `CODEOWNERS`)
 - Release and automation signals (changelog, workflows, dependency update config)
+- A recovery map of build manifests, workflow paths, likely release workflows, and secret-reference names
 - Local Git history recency and number of distinct contributors, without printing identities
 
 It prioritizes missing operational documentation and proposes next steps. A score is a checklist aid, not a quality, security, or project-health certification. A repository with one maintainer is not automatically unhealthy; it is a signal to document recovery and invite a backup.

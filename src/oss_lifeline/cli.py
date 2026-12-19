@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from oss_lifeline.recovery import discover_recovery_map
+
 CHECKS = [
     ("README.md", "Project purpose and basic setup", "HIGH"),
     ("LICENSE", "A clear license for reuse", "HIGH"),
@@ -85,6 +87,7 @@ def scan(path: str | Path) -> dict[str, Any]:
     # Never include credentials embedded in an HTTPS remote URL.
     if "@" in remote and "://" in remote:
         remote = remote.split("@", 1)[1]
+    recovery_map = discover_recovery_map(root)
     return {
         "project": root.name,
         "path": str(root),
@@ -96,7 +99,8 @@ def scan(path: str | Path) -> dict[str, Any]:
         "history_shallow": shallow,
         "latest_commit_age_days": age_days,
         "findings": findings,
-        "privacy": "Local scan; no uploads, telemetry, contributor identities, or commit messages.",
+        "recovery_map": recovery_map,
+        "privacy": "Local scan; no uploads or telemetry. Workflow files are read line by line only to list secret-reference names; workflow contents, secret values, contributor identities, and commit messages are not output.",
     }
 
 
@@ -111,10 +115,20 @@ def render_report(data: dict[str, Any]) -> str:
         lines.append(f"- **{item['severity']} · {item['item']}** — {item['finding']}. {item['action']}")
     contributor_text = "incomplete (shallow history)" if data["history_shallow"] else f"{data['contributors_count']} (identities omitted)"
     lines += ["", "## Local signals", "", f"- Distinct authors in local Git history: {contributor_text}", f"- Days since latest local commit: {data['latest_commit_age_days'] if data['latest_commit_age_days'] is not None else 'unknown'}", "", data["privacy"]]
+    recovery = data["recovery_map"]
+    lines += ["", "## Recovery map", ""]
+    lines.append("- Build and package manifests: " + (", ".join(f"`{name}`" for name in recovery["manifests"]) or "none detected"))
+    lines.append("- GitHub workflows: " + (", ".join(f"`{name}`" for name in recovery["workflows"]) or "none detected"))
+    lines.append("- Likely release workflows: " + (", ".join(f"`{name}`" for name in recovery["release_workflows"]) or "none identified by filename; review the workflow list"))
+    lines.append("- Repository secret names referenced by workflows: " + (", ".join(f"`{name}`" for name in recovery["secret_names"]) or "none detected"))
     return "\n".join(lines) + "\n"
 
 
-def handoff_template(project: str) -> str:
+def handoff_template(project: str, recovery: dict[str, Any]) -> str:
+    manifests = ", ".join(f"`{name}`" for name in recovery["manifests"]) or "None detected"
+    workflows = ", ".join(f"`{name}`" for name in recovery["workflows"]) or "None detected"
+    release_workflows = ", ".join(f"`{name}`" for name in recovery["release_workflows"]) or "Not identified by filename; review the workflow list"
+    secret_names = ", ".join(f"`{name}`" for name in recovery["secret_names"]) or "None detected"
     return f"""# Maintainer handoff: {project}
 
 Fill this in while you still have access. **Never put passwords, API keys, recovery codes, or private user data in this file.** Store credentials in an approved password manager and grant access there.
@@ -126,6 +140,10 @@ Fill this in while you still have access. **Never put passwords, API keys, recov
 - Where contributor decisions are recorded:
 
 ## Build and release
+- Detected manifests: {manifests}
+- Detected GitHub workflows: {workflows}
+- Likely release workflows: {release_workflows}
+- Repository secret names referenced by workflows (values are never output): {secret_names}
 - Supported platforms and runtimes:
 - Clean build command:
 - Required checks before merge:
@@ -173,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             out.mkdir(parents=True, exist_ok=False)
             (out / "CONTINUITY.md").write_text(render_report(data), encoding="utf-8")
-            (out / "HANDOFF.md").write_text(handoff_template(data["project"]), encoding="utf-8")
+            (out / "HANDOFF.md").write_text(handoff_template(data["project"], data["recovery_map"]), encoding="utf-8")
         except FileExistsError:
             print(f"oss-lifeline: output directory already exists: {out}", file=sys.stderr)
             return 2

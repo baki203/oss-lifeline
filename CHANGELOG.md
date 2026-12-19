@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-19
+
+- Add a recovery map to reports and handoff files: build manifests, workflow paths, likely release workflows, and secret-reference names.
+- Read workflow files line by line and never output their contents or secret values.
+
 ## 0.2.2 — 2026-12-19
 
 - Add GitHub Marketplace branding and package workflow status badge.

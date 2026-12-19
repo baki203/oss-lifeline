@@ -1,6 +1,6 @@
 name: OSS Lifeline continuity check
 author: baki203
-description: Local-first maintainer continuity report and handoff checklist for GitHub Actions
+description: Local-first maintainer handoff map for builds, releases, workflows, and required secret names
 branding:
   icon: life-buoy
   color: blue
