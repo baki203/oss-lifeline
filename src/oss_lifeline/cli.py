@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -151,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="oss-lifeline", description="Local-first continuity checklist for Git repositories")
     parser.add_argument("repository", nargs="?", default=".", help="path to a local Git working tree")
     parser.add_argument("--json", action="store_true", help="print a JSON report")
+    parser.add_argument("--github-summary", action="store_true", help="append a Markdown report to GITHUB_STEP_SUMMARY")
+    parser.add_argument("--fail-on-high", action="store_true", help="exit with status 1 when HIGH findings exist")
     parser.add_argument("--output", type=Path, help="write report and handoff sheet to a new directory")
     args = parser.parse_args(argv)
     try:
@@ -158,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f"oss-lifeline: {exc}", file=sys.stderr)
         return 2
+    if args.output and args.github_summary:
+        parser.error("--output and --github-summary cannot be combined")
     if args.output:
         out = args.output.expanduser().resolve()
         try:
@@ -168,6 +173,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"oss-lifeline: output directory already exists: {out}", file=sys.stderr)
             return 2
         print(f"Wrote local continuity files to {out}")
+    elif args.github_summary:
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if not summary_path:
+            print("oss-lifeline: GITHUB_STEP_SUMMARY is not set", file=sys.stderr)
+            return 2
+        with open(summary_path, "a", encoding="utf-8") as summary:
+            summary.write(render_report(data) + "\n")
+        print(f"Appended continuity report to {summary_path}")
     elif args.json:
         print(json.dumps(data, indent=2))
     else:
@@ -175,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
         for item in data["findings"]:
             print(f"{item['severity']}  {item['finding']} — {item['action']}")
         print("\nGenerated locally. No repository data was uploaded.")
+    if args.fail_on_high and any(item["severity"] == "HIGH" for item in data["findings"]):
+        return 1
     return 0
 
 

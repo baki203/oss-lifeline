@@ -29,6 +29,27 @@ The scan is read-only. It does not contact GitHub, upload files, read file conte
 
 The default output is printed to the terminal. `--output` writes `CONTINUITY.md` and `HANDOFF.md` into a new directory and refuses to overwrite an existing one.
 
+## GitHub Action
+
+Add the continuity report to a pull request's workflow summary:
+
+```yaml
+name: Maintainer continuity
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: baki203/oss-lifeline@v0.2.0
+        with:
+          fail-on-high: 'false'
+```
+
+Set `fail-on-high: 'true'` if missing high-priority documentation should fail the step. The action only reads the checked-out files and local Git history, and writes the report to the job summary.
+
 ## What it checks
 
 - Project basics: README, license, contribution and conduct guidance
