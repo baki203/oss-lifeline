@@ -1,0 +1,61 @@
+# OSS Lifeline
+
+**Could another maintainer keep your project alive if you disappeared tomorrow?**
+
+OSS Lifeline is a local-first check that scans a Git repository for the handoff basics that projects often leave undocumented: how to contribute, report security issues, release, find owners, and pick up automation. It produces a prioritized continuity report and a fill-in handoff sheet.
+
+## Why this exists
+
+Maintainer succession is a practical failure point across open source. Projects can have working code but no documented release path, security contact, backup owner, or recovery steps. OSS Lifeline turns those gaps into a short, concrete checklist before a maintainer needs to step away.
+
+## Install
+
+Requires Python 3.10+ and Git.
+
+```console
+python -m pip install .
+oss-lifeline .
+```
+
+## Run
+
+```console
+oss-lifeline /path/to/repository
+oss-lifeline . --output ./maintainer-handoff
+oss-lifeline . --json
+```
+
+The scan is read-only. It does not contact GitHub, upload files, read file contents, inspect secrets, or send telemetry. It checks filenames and local Git metadata only. The report avoids contributor names, emails, and commit messages. Review generated files before sharing; repository paths and dates can still reveal information.
+
+The default output is printed to the terminal. `--output` writes `CONTINUITY.md` and `HANDOFF.md` into a new directory and refuses to overwrite an existing one.
+
+## What it checks
+
+- Project basics: README, license, contribution and conduct guidance
+- Security reporting and ownership (`SECURITY.md`, `CODEOWNERS`)
+- Release and automation signals (changelog, workflows, dependency update config)
+- Local Git history recency and number of distinct contributors, without printing identities
+
+It prioritizes missing operational documentation and proposes next steps. A score is a checklist aid, not a quality, security, or project-health certification. A repository with one maintainer is not automatically unhealthy; it is a signal to document recovery and invite a backup.
+
+## Example
+
+```text
+OSS Lifeline — ./my-library
+Continuity readiness: 4/10
+
+HIGH  No SECURITY.md — document a private vulnerability reporting route.
+HIGH  No release workflow found — write down the exact release and publish steps.
+MED   No CODEOWNERS — name a backup reviewer for critical paths.
+...
+
+Generated locally. No repository data was uploaded.
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please do not include private repository contents, secrets, or contributor personal data in issues.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
