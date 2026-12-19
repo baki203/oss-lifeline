@@ -1,5 +1,9 @@
 name: OSS Lifeline continuity check
-description: Check maintainer handoff documentation and add a report to the workflow summary
+author: baki203
+description: Local-first maintainer continuity report and handoff checklist for GitHub Actions
+branding:
+  icon: life-buoy
+  color: blue
 inputs:
   fail-on-high:
     description: Fail the step when high-priority continuity gaps are found

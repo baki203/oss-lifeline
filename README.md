@@ -1,5 +1,7 @@
 # OSS Lifeline
 
+[![Package](https://github.com/baki203/oss-lifeline/actions/workflows/package.yml/badge.svg)](https://github.com/baki203/oss-lifeline/actions/workflows/package.yml)
+
 **Could another maintainer keep your project alive if you disappeared tomorrow?**
 
 OSS Lifeline is a local-first check that scans a Git repository for the handoff basics that projects often leave undocumented: how to contribute, report security issues, release, find owners, and pick up automation. It produces a prioritized continuity report and a fill-in handoff sheet.
@@ -45,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # lets the contributor signal use complete Git history
-      - uses: baki203/oss-lifeline@v0.2.1
+      - uses: baki203/oss-lifeline@v0.2.2
         with:
           fail-on-high: 'false'
 ```

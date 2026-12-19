@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-19
+
+- Add GitHub Marketplace branding and package workflow status badge.
+
 ## 0.2.1 — 2026-12-19
 
 - Detect shallow Git history and avoid reporting an incomplete author count as authoritative.
