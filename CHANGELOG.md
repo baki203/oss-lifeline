@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-19
+
+- Detect shallow Git history and avoid reporting an incomplete author count as authoritative.
+- Document `fetch-depth: 0` for the GitHub Action example.
+
 ## 0.2.0 — 2026-12-19
 
 - Add a composite GitHub Action that writes the continuity report to the job summary.

@@ -71,9 +71,12 @@ def scan(path: str | Path) -> dict[str, Any]:
         except ValueError:
             pass
 
-    authors = _git(root, "shortlog", "-s", "-n", "--all")
+    shallow = _git(root, "rev-parse", "--is-shallow-repository") == "true"
+    authors = "" if shallow else _git(root, "shortlog", "-s", "-n", "--all")
     contributors = sum(1 for line in authors.splitlines() if line.strip())
-    if contributors == 1:
+    if shallow:
+        findings.append({"severity":"LOW", "item":"Git history depth", "finding":"Local checkout is shallow; contributor count is incomplete", "action":"For a full contributor signal in GitHub Actions, set actions/checkout with fetch-depth: 0."})
+    elif contributors == 1:
         findings.append({"severity":"MED", "item":"maintainer continuity", "finding":"Local history has one distinct author", "action":"Document recovery and release steps, and consider adding a trusted backup maintainer."})
     elif contributors == 0:
         findings.append({"severity":"LOW", "item":"maintainer continuity", "finding":"No local author history found", "action":"Review the repository's contributor and maintainer records."})
@@ -89,7 +92,8 @@ def scan(path: str | Path) -> dict[str, Any]:
         "score": score,
         "score_max": 9,
         "checks": present,
-        "contributors_count": contributors,
+        "contributors_count": None if shallow else contributors,
+        "history_shallow": shallow,
         "latest_commit_age_days": age_days,
         "findings": findings,
         "privacy": "Local scan; no uploads, telemetry, contributor identities, or commit messages.",
@@ -105,7 +109,8 @@ def render_report(data: dict[str, Any]) -> str:
         lines.append("No gaps were detected by this checklist. Review the handoff sheet anyway.")
     for item in sorted(data["findings"], key=lambda x: (x["severity"] != "HIGH", x["severity"] != "MED", x["item"])):
         lines.append(f"- **{item['severity']} · {item['item']}** — {item['finding']}. {item['action']}")
-    lines += ["", "## Local signals", "", f"- Distinct authors in local Git history: {data['contributors_count']} (identities omitted)", f"- Days since latest local commit: {data['latest_commit_age_days'] if data['latest_commit_age_days'] is not None else 'unknown'}", "", data["privacy"]]
+    contributor_text = "incomplete (shallow history)" if data["history_shallow"] else f"{data['contributors_count']} (identities omitted)"
+    lines += ["", "## Local signals", "", f"- Distinct authors in local Git history: {contributor_text}", f"- Days since latest local commit: {data['latest_commit_age_days'] if data['latest_commit_age_days'] is not None else 'unknown'}", "", data["privacy"]]
     return "\n".join(lines) + "\n"
 
 

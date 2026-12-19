@@ -43,12 +43,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: baki203/oss-lifeline@v0.2.0
+        with:
+          fetch-depth: 0 # lets the contributor signal use complete Git history
+      - uses: baki203/oss-lifeline@v0.2.1
         with:
           fail-on-high: 'false'
 ```
 
 Set `fail-on-high: 'true'` if missing high-priority documentation should fail the step. The action only reads the checked-out files and local Git history, and writes the report to the job summary.
+Use `fetch-depth: 0` with `actions/checkout` for the contributor count. Shallow checkouts are detected and reported as incomplete rather than treated as one-author projects.
 
 ## What it checks
 
